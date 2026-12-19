@@ -1,4 +1,4 @@
-package com.oneglobal.domain;
+package com.oneglobal.devices.domain;
 
 public enum DeviceState {
     AVAILABLE,

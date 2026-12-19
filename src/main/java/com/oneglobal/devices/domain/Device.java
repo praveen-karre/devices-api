@@ -1,4 +1,4 @@
-package com.oneglobal.domain;
+package com.oneglobal.devices.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -26,17 +26,17 @@ public class Device {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
-    private DeviceState deviceState;
+    private DeviceState state;
 
     @Column(name="created_at", nullable = false, updatable = false, insertable = false)
     private OffsetDateTime createdAt;
 
     protected Device(){}
 
-    public Device(String name, String brand, DeviceState deviceState){
+    public Device(String name, String brand, DeviceState state){
         this.name = name;
         this.brand=brand;
-        this.deviceState = deviceState;
+        this.state = state;
     }
 
 }
