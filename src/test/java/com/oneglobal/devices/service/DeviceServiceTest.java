@@ -14,7 +14,6 @@ import com.oneglobal.devices.persistence.DeviceRepository;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -63,7 +62,7 @@ class DeviceServiceTest {
 
     @Test
     void getByIdReturnsDeviceWhenPresent() {
-        UUID id = UUID.randomUUID();
+        Long id = 42L;
         Device expected = new Device("iPhone 17", "Apple", DeviceState.AVAILABLE);
         when(deviceRepository.findById(id)).thenReturn(Optional.of(expected));
 
@@ -76,7 +75,7 @@ class DeviceServiceTest {
 
     @Test
     void getByIdThrowsWhenMissing() {
-        UUID id = UUID.randomUUID();
+        Long id = 999L;
         when(deviceRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> deviceService.getById(id))

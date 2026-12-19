@@ -1,9 +1,8 @@
 package com.oneglobal.devices.exception;
 
-import java.util.UUID;
 
 public class DeviceNotFoundException extends RuntimeException {
-    public DeviceNotFoundException(UUID id) {
+    public DeviceNotFoundException(Long id) {
         super("Device not found:" + id);
     }
 }
