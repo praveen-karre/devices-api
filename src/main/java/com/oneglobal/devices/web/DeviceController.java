@@ -4,12 +4,14 @@ import com.oneglobal.devices.domain.Device;
 import com.oneglobal.devices.domain.DeviceState;
 import com.oneglobal.devices.dto.DeviceRequest;
 import com.oneglobal.devices.dto.DeviceResponse;
+import com.oneglobal.devices.dto.PatchDeviceRequest;
+import com.oneglobal.devices.dto.UpdateDeviceRequest;
 import com.oneglobal.devices.service.DeviceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -65,5 +67,33 @@ public class DeviceController {
     public ResponseEntity<Void> deleteDevice(@PathVariable Long id){
         deviceService.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    // Full replacement: expects all mutable fields (name, brand, state); createdAt is excluded.
+    @PutMapping("/{id}")
+    @Operation(summary = "Fully update an existing device")
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "Device replaced"),
+                    @ApiResponse(responseCode = "400", description = "Invalid request payload"),
+                    @ApiResponse(responseCode = "404", description = "Device not found"),
+                    @ApiResponse(responseCode = "409", description = "Cannot modify name or brand while device is IN_USE")})
+    public ResponseEntity<DeviceResponse> replaceDevice(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateDeviceRequest request) {
+        Device updated = deviceService.replace(id, request);
+        return ResponseEntity.ok(DeviceResponse.from(updated));
+    }
+
+    // Partial update: applies non-null fields; blank name/brand and IN_USE guards map via ApiExceptionHandler.
+    @PatchMapping("/{id}")
+    @Operation(summary = "Partially update an existing device")
+    @ApiResponses({@ApiResponse(responseCode = "200", description = "Device updated"),
+                    @ApiResponse(responseCode = "400", description = "Invalid or blank field value"),
+                    @ApiResponse(responseCode = "404", description = "Device not found"),
+                    @ApiResponse(responseCode = "409", description = "Cannot modify name or brand while device is IN_USE")})
+    public ResponseEntity<DeviceResponse> patchDevice(
+            @PathVariable Long id,
+            @Valid @RequestBody PatchDeviceRequest request) {
+        Device updated = deviceService.patch(id, request);
+        return ResponseEntity.ok(DeviceResponse.from(updated));
     }
 }

@@ -2,6 +2,8 @@ package com.oneglobal.devices.service;
 
 import com.oneglobal.devices.domain.Device;
 import com.oneglobal.devices.domain.DeviceState;
+import com.oneglobal.devices.dto.PatchDeviceRequest;
+import com.oneglobal.devices.dto.UpdateDeviceRequest;
 import com.oneglobal.devices.exception.DeviceInUseException;
 import com.oneglobal.devices.exception.DeviceNotFoundException;
 import com.oneglobal.devices.persistence.DeviceRepository;
@@ -59,5 +61,72 @@ public class DeviceService {
         }
 
         deviceRepository.deleteById(id);
+    }
+
+    // Full replacement (PUT): validates identity delta against IN_USE before mutating;
+    // createdAt is intentionally excluded from UpdateDeviceRequest and never touched.
+    @Transactional
+    public Device replace(Long id, UpdateDeviceRequest request) {
+        Device device = findDeviceOrThrow(id);
+        String name = request.name().trim();
+        String brand = request.brand().trim();
+
+        guardIdentityImmutableWhenInUse(device, name, brand);
+
+        device.setName(name);
+        device.setBrand(brand);
+        device.setState(request.state());
+        return deviceRepository.save(device);
+    }
+
+    // Partial update (PATCH): treats null as "omitted", rejects blank non-null strings (400),
+    // and enforces the IN_USE guard only when name or brand actually changes.
+    @Transactional
+    public Device patch(Long id, PatchDeviceRequest request) {
+        Device device = findDeviceOrThrow(id);
+
+        String name = normalizeOptionalNonBlank(request.name(), "name");
+        String brand = normalizeOptionalNonBlank(request.brand(), "brand");
+
+        guardIdentityImmutableWhenInUse(device, name, brand);
+
+        if (name != null) {
+            device.setName(name);
+        }
+        if (brand != null) {
+            device.setBrand(brand);
+        }
+        if (request.state() != null) {
+            device.setState(request.state());
+        }
+        return deviceRepository.save(device);
+    }
+
+    private Device findDeviceOrThrow(Long id) {
+        return deviceRepository.findById(id)
+                .orElseThrow(() -> new DeviceNotFoundException(id));
+    }
+
+    private String normalizeOptionalNonBlank(String value, String field) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) {
+            throw new IllegalArgumentException("Device " + field + " must not be blank");
+        }
+        return trimmed;
+    }
+
+    private void guardIdentityImmutableWhenInUse(Device device, String nextName, String nextBrand) {
+        if (device.getState() != DeviceState.IN_USE) {
+            return;
+        }
+        boolean nameChanged = nextName != null && !nextName.equals(device.getName());
+        boolean brandChanged = nextBrand != null && !nextBrand.equals(device.getBrand());
+        if (nameChanged || brandChanged) {
+            throw new DeviceInUseException(
+                    "Cannot modify name or brand of device " + device.getId() + " while it is IN_USE");
+        }
     }
 }

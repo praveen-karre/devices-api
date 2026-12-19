@@ -44,4 +44,14 @@ public class ApiExceptionHandler {
         String detail = "Invalid value '%s' for parameter '%s'".formatted(ex.getValue(), ex.getName());
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
     }
+
+    // Maps domain/PATCH input guards (e.g., blank non-null fields) to 400 ProblemDetail
+    // instead of letting them fall through as 500s; 404/409 stay on their own handlers.
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setTitle("Bad Request");
+        problem.setType(URI.create("https://api.oneglobal.com/problems/invalid-request"));
+        return problem;
+    }
 }

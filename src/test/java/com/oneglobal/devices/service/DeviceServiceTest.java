@@ -2,16 +2,20 @@ package com.oneglobal.devices.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import com.oneglobal.devices.domain.Device;
 import com.oneglobal.devices.domain.DeviceState;
+import com.oneglobal.devices.dto.PatchDeviceRequest;
+import com.oneglobal.devices.dto.UpdateDeviceRequest;
 import com.oneglobal.devices.exception.DeviceInUseException;
 import com.oneglobal.devices.exception.DeviceNotFoundException;
 import com.oneglobal.devices.persistence.DeviceRepository;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class DeviceServiceTest {
@@ -154,5 +159,173 @@ class DeviceServiceTest {
         when(deviceRepository.findById(1L)).thenReturn(Optional.of(available));
         deviceService.deleteById(1L);
         verify(deviceRepository).deleteById(1L);
+    }
+
+    // --- PUT (replace) ---
+    @Test
+    void replaceUpdatesDeviceWhenAvailableAndPreservesCreatedAt() {
+        OffsetDateTime createdAt = OffsetDateTime.parse("2026-01-10T10:00:00Z");
+        Device existing = deviceWith(1L, "Old Name", "Old Brand", DeviceState.AVAILABLE, createdAt);
+        UpdateDeviceRequest request = new UpdateDeviceRequest("  ThinkPad X1  ", "  Lenovo  ", DeviceState.IN_USE);
+
+        when(deviceRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(deviceRepository.save(existing)).thenReturn(existing);
+
+        Device updated = deviceService.replace(1L, request);
+
+        assertEquals("ThinkPad X1", updated.getName());
+        assertEquals("Lenovo", updated.getBrand());
+        assertEquals(DeviceState.IN_USE, updated.getState());
+        assertEquals(createdAt, updated.getCreatedAt());
+        verify(deviceRepository).save(existing);
+    }
+
+    @Test
+    void replaceAllowsSameNameAndBrandWhenInUse() {
+        OffsetDateTime createdAt = OffsetDateTime.parse("2026-01-10T10:00:00Z");
+        Device existing = deviceWith(1L, "ThinkPad X1", "Lenovo", DeviceState.IN_USE, createdAt);
+        UpdateDeviceRequest request = new UpdateDeviceRequest(" ThinkPad X1 ", " Lenovo ", DeviceState.IN_USE);
+
+        when(deviceRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(deviceRepository.save(existing)).thenReturn(existing);
+
+        Device updated = deviceService.replace(1L, request);
+
+        assertEquals("ThinkPad X1", updated.getName());
+        assertEquals("Lenovo", updated.getBrand());
+        assertEquals(createdAt, updated.getCreatedAt());
+        verify(deviceRepository).save(existing);
+    }
+
+    @Test
+    void replaceThrowsNotFoundWhenMissing() {
+        UpdateDeviceRequest request = new UpdateDeviceRequest("ThinkPad X1", "Lenovo", DeviceState.AVAILABLE);
+        when(deviceRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(DeviceNotFoundException.class, () -> deviceService.replace(99L, request));
+        verify(deviceRepository, never()).save(any());
+    }
+
+    @Test
+    void replaceThrowsConflictWhenInUseAndNameChanges() {
+        Device existing = deviceWith(1L, "ThinkPad X1", "Lenovo", DeviceState.IN_USE, OffsetDateTime.now());
+        UpdateDeviceRequest request = new UpdateDeviceRequest("ThinkPad X1 Carbon", "Lenovo", DeviceState.IN_USE);
+
+        when(deviceRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        assertThrows(DeviceInUseException.class, () -> deviceService.replace(1L, request));
+        verify(deviceRepository, never()).save(any());
+    }
+
+    @Test
+    void replaceThrowsConflictWhenInUseAndBrandChanges() {
+        Device existing = deviceWith(1L, "ThinkPad X1", "Lenovo", DeviceState.IN_USE, OffsetDateTime.now());
+        UpdateDeviceRequest request = new UpdateDeviceRequest("ThinkPad X1", "Dell", DeviceState.IN_USE);
+
+        when(deviceRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        assertThrows(DeviceInUseException.class, () -> deviceService.replace(1L, request));
+        verify(deviceRepository, never()).save(any());
+    }
+
+    // --- PATCH (partial update) ---
+
+    @Test
+    void patchUpdatesOnlyProvidedFieldsAndPreservesCreatedAt() {
+        OffsetDateTime createdAt = OffsetDateTime.parse("2026-01-10T10:00:00Z");
+        Device existing = deviceWith(1L, "Old Name", "Old Brand", DeviceState.AVAILABLE, createdAt);
+        PatchDeviceRequest request = new PatchDeviceRequest("  New Name  ", null, null);
+
+        when(deviceRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(deviceRepository.save(existing)).thenReturn(existing);
+
+        Device updated = deviceService.patch(1L, request);
+
+        assertEquals("New Name", updated.getName());
+        assertEquals("Old Brand", updated.getBrand());
+        assertEquals(DeviceState.AVAILABLE, updated.getState());
+        assertEquals(createdAt, updated.getCreatedAt());
+        verify(deviceRepository).save(existing);
+    }
+
+    @Test
+    void patchAllowsStateChangeWhenInUseWithoutIdentityChange() {
+        OffsetDateTime createdAt = OffsetDateTime.parse("2026-01-10T10:00:00Z");
+        Device existing = deviceWith(1L, "ThinkPad X1", "Lenovo", DeviceState.IN_USE, createdAt);
+        PatchDeviceRequest request = new PatchDeviceRequest(null, null, DeviceState.AVAILABLE);
+
+        when(deviceRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(deviceRepository.save(existing)).thenReturn(existing);
+
+        Device updated = deviceService.patch(1L, request);
+
+        assertEquals("ThinkPad X1", updated.getName());
+        assertEquals("Lenovo", updated.getBrand());
+        assertEquals(DeviceState.AVAILABLE, updated.getState());
+        assertEquals(createdAt, updated.getCreatedAt());
+        verify(deviceRepository).save(existing);
+    }
+
+    @Test
+    void patchThrowsNotFoundWhenMissing() {
+        PatchDeviceRequest request = new PatchDeviceRequest("New Name", null, null);
+        when(deviceRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(DeviceNotFoundException.class, () -> deviceService.patch(99L, request));
+        verify(deviceRepository, never()).save(any());
+    }
+
+    @Test
+    void patchThrowsConflictWhenInUseAndNameChanges() {
+        Device existing = deviceWith(1L, "ThinkPad X1", "Lenovo", DeviceState.IN_USE, OffsetDateTime.now());
+        PatchDeviceRequest request = new PatchDeviceRequest("ThinkPad T14", null, null);
+
+        when(deviceRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        assertThrows(DeviceInUseException.class, () -> deviceService.patch(1L, request));
+        verify(deviceRepository, never()).save(any());
+    }
+
+    @Test
+    void patchThrowsConflictWhenInUseAndBrandChanges() {
+        Device existing = deviceWith(1L, "ThinkPad X1", "Lenovo", DeviceState.IN_USE, OffsetDateTime.now());
+        PatchDeviceRequest request = new PatchDeviceRequest(null, "HP", null);
+
+        when(deviceRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        assertThrows(DeviceInUseException.class, () -> deviceService.patch(1L, request));
+        verify(deviceRepository, never()).save(any());
+    }
+
+    @Test
+    void patchRejectsBlankNameWithIllegalArgument() {
+        Device existing = deviceWith(1L, "ThinkPad X1", "Lenovo", DeviceState.AVAILABLE, OffsetDateTime.now());
+        PatchDeviceRequest request = new PatchDeviceRequest("   ", null, null);
+
+        when(deviceRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        assertThrows(IllegalArgumentException.class, () -> deviceService.patch(1L, request));
+        verify(deviceRepository, never()).save(any());
+    }
+
+    @Test
+    void patchRejectsBlankBrandWithIllegalArgument() {
+        Device existing = deviceWith(1L, "ThinkPad X1", "Lenovo", DeviceState.AVAILABLE, OffsetDateTime.now());
+        PatchDeviceRequest request = new PatchDeviceRequest(null, "  ", null);
+
+        when(deviceRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        assertThrows(IllegalArgumentException.class, () -> deviceService.patch(1L, request));
+        verify(deviceRepository, never()).save(any());
+    }
+
+    // --- Test helper ---
+    // Builds a Device fixture with DB-managed id and createdAt values for unit tests.
+    private static Device deviceWith(
+            Long id, String name, String brand, DeviceState state, OffsetDateTime createdAt) {
+        Device device = new Device(name, brand, state);
+        ReflectionTestUtils.setField(device, "id", id);
+        ReflectionTestUtils.setField(device, "createdAt", createdAt);
+        return device;
     }
 }
