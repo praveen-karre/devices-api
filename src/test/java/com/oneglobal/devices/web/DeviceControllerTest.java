@@ -2,15 +2,20 @@ package com.oneglobal.devices.web;
 
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
 import com.oneglobal.devices.domain.Device;
 import com.oneglobal.devices.domain.DeviceState;
 import com.oneglobal.devices.exception.DeviceNotFoundException;
+import com.oneglobal.devices.exception.DeviceInUseException;
 import com.oneglobal.devices.service.DeviceService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -78,5 +83,39 @@ class DeviceControllerTest {
                 .andExpect(jsonPath("$[0].state").value("IN_USE"));
 
         verify(deviceService).list("Lenovo", DeviceState.IN_USE);
+    }
+
+    @Test
+    void deleteReturns204WhenAvailable() throws Exception {
+        Long id = 1L;
+        doNothing().when(deviceService).deleteById(id);
+
+        mockMvc.perform(delete("/api/v1/devices/{id}", id))
+                .andExpect(status().isNoContent());
+        verify(deviceService).deleteById(id);
+    }
+
+    @Test
+    void deleteReturns404WhenMissing() throws Exception {
+        Long id = 999L;
+        doThrow(new DeviceNotFoundException(id)).when(deviceService).deleteById(id);
+
+        mockMvc.perform(delete("/api/v1/devices/{id}", id))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.type").value("https://api.oneglobal.com/problems/device-not-found"));
+    }
+
+    @Test
+    void deleteReturns409WhenInUse() throws Exception {
+        Long id = 2L;
+        doThrow(new DeviceInUseException("Device is IN_USE")).when(deviceService).deleteById(id);
+
+        mockMvc.perform(delete("/api/v1/devices/{id}", id))
+                .andExpect(status().isConflict())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.type").value("https://api.oneglobal.com/problems/device-in-use"));
     }
 }

@@ -1,5 +1,6 @@
 package com.oneglobal.devices.web;
 
+import com.oneglobal.devices.exception.DeviceInUseException;
 import com.oneglobal.devices.exception.DeviceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -18,6 +19,14 @@ public class ApiExceptionHandler {
     public ProblemDetail handleNotFound(DeviceNotFoundException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setType(URI.create("https://api.oneglobal.com/problems/device-not-found"));
+        return problem;
+    }
+
+    @ExceptionHandler(DeviceInUseException.class)
+    public ProblemDetail handleConflict(DeviceInUseException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Device in use");
+        problem.setType(URI.create("https://api.oneglobal.com/problems/device-in-use"));
         return problem;
     }
 

@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -57,5 +58,12 @@ public class DeviceController {
         return deviceService.list(brand, state).stream()
                 .map(DeviceResponse::from)
                 .toList();
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete a single device")
+    public ResponseEntity<Void> deleteDevice(@PathVariable Long id){
+        deviceService.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -2,13 +2,13 @@ package com.oneglobal.devices.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 import com.oneglobal.devices.domain.Device;
 import com.oneglobal.devices.domain.DeviceState;
+import com.oneglobal.devices.exception.DeviceInUseException;
 import com.oneglobal.devices.exception.DeviceNotFoundException;
 import com.oneglobal.devices.persistence.DeviceRepository;
 
@@ -130,5 +130,29 @@ class DeviceServiceTest {
         assertThat(deviceService.list("Acme", DeviceState.IN_USE)).containsExactly(match);
         verify(deviceRepository).findByBrandIgnoreCase("Acme");
         verifyNoMoreInteractions(deviceRepository);
+    }
+
+    @Test
+    void deleteByIdThrowsNotFoundWhenMissing() {
+        when(deviceRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(DeviceNotFoundException.class, () -> deviceService.deleteById(99L));
+        verify(deviceRepository, never()).delete(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void deleteByIdThrowsConflictWhenInUse() {
+        Device inUse = new Device("Pixel 9", "Google", DeviceState.IN_USE);
+        when(deviceRepository.findById(2L)).thenReturn(Optional.of(inUse));
+        assertThrows(DeviceInUseException.class, () -> deviceService.deleteById(2L));
+        verify(deviceRepository, never()).delete(inUse);
+    }
+
+    @Test
+    void deleteByIdDeletesWhenAvailable() {
+        Device available = new Device("ThinkPad X1", "Lenovo", DeviceState.AVAILABLE);
+        when(deviceRepository.findById(1L)).thenReturn(Optional.of(available));
+        deviceService.deleteById(1L);
+        verify(deviceRepository).deleteById(1L);
     }
 }

@@ -2,6 +2,7 @@ package com.oneglobal.devices.service;
 
 import com.oneglobal.devices.domain.Device;
 import com.oneglobal.devices.domain.DeviceState;
+import com.oneglobal.devices.exception.DeviceInUseException;
 import com.oneglobal.devices.exception.DeviceNotFoundException;
 import com.oneglobal.devices.persistence.DeviceRepository;
 import org.springframework.stereotype.Service;
@@ -46,5 +47,17 @@ public class DeviceService {
             return deviceRepository.findByState(state);
         }
         return deviceRepository.findAll();
+    }
+
+    @Transactional
+    public void deleteById(Long id) {
+        Device device = deviceRepository.findById(id)
+                .orElseThrow(()-> new DeviceNotFoundException(id));
+
+        if(device.getState() == DeviceState.IN_USE) {
+            throw new DeviceInUseException("Can not delete device with id " + id + " while it is in use");
+        }
+
+        deviceRepository.deleteById(id);
     }
 }
