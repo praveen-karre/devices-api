@@ -1,4 +1,4 @@
-package com.oneglobal.devices.exception;
+package com.global.devices.exception;
 
 
 public class DeviceNotFoundException extends RuntimeException {

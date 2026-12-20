@@ -1,4 +1,4 @@
-package com.oneglobal.devices;
+package com.global.devices;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

@@ -1,7 +1,7 @@
-package com.oneglobal.devices.dto;
+package com.global.devices.dto;
 
-import com.oneglobal.devices.domain.Device;
-import com.oneglobal.devices.domain.DeviceState;
+import com.global.devices.domain.Device;
+import com.global.devices.domain.DeviceState;
 
 import java.time.OffsetDateTime;
 

@@ -1,7 +1,7 @@
-package com.oneglobal.devices.web;
+package com.global.devices.web;
 
-import com.oneglobal.devices.exception.DeviceInUseException;
-import com.oneglobal.devices.exception.DeviceNotFoundException;
+import com.global.devices.exception.DeviceInUseException;
+import com.global.devices.exception.DeviceNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;

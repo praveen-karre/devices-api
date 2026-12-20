@@ -1,4 +1,4 @@
-package com.oneglobal.devices.config;
+package com.global.devices.config;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;

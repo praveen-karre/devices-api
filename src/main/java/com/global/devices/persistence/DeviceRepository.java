@@ -1,7 +1,7 @@
-package com.oneglobal.devices.persistence;
+package com.global.devices.persistence;
 
-import com.oneglobal.devices.domain.Device;
-import com.oneglobal.devices.domain.DeviceState;
+import com.global.devices.domain.Device;
+import com.global.devices.domain.DeviceState;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

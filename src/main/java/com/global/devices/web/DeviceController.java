@@ -1,12 +1,12 @@
-package com.oneglobal.devices.web;
+package com.global.devices.web;
 
-import com.oneglobal.devices.domain.Device;
-import com.oneglobal.devices.domain.DeviceState;
-import com.oneglobal.devices.dto.DeviceRequest;
-import com.oneglobal.devices.dto.DeviceResponse;
-import com.oneglobal.devices.dto.PatchDeviceRequest;
-import com.oneglobal.devices.dto.UpdateDeviceRequest;
-import com.oneglobal.devices.service.DeviceService;
+import com.global.devices.domain.Device;
+import com.global.devices.domain.DeviceState;
+import com.global.devices.dto.DeviceRequest;
+import com.global.devices.dto.DeviceResponse;
+import com.global.devices.dto.PatchDeviceRequest;
+import com.global.devices.dto.UpdateDeviceRequest;
+import com.global.devices.service.DeviceService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;

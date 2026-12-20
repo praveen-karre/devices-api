@@ -1,4 +1,4 @@
-package com.oneglobal.devices.domain;
+package com.global.devices.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

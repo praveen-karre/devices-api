@@ -1,4 +1,4 @@
-package com.oneglobal.devices.web;
+package com.global.devices.web;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -11,13 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
-import com.oneglobal.devices.domain.Device;
-import com.oneglobal.devices.domain.DeviceState;
-import com.oneglobal.devices.dto.PatchDeviceRequest;
-import com.oneglobal.devices.dto.UpdateDeviceRequest;
-import com.oneglobal.devices.exception.DeviceNotFoundException;
-import com.oneglobal.devices.exception.DeviceInUseException;
-import com.oneglobal.devices.service.DeviceService;
+import com.global.devices.domain.Device;
+import com.global.devices.domain.DeviceState;
+import com.global.devices.dto.PatchDeviceRequest;
+import com.global.devices.dto.UpdateDeviceRequest;
+import com.global.devices.exception.DeviceNotFoundException;
+import com.global.devices.exception.DeviceInUseException;
+import com.global.devices.service.DeviceService;
 
 import java.time.OffsetDateTime;
 import java.util.List;
