@@ -37,6 +37,20 @@ export DB_PASSWORD="your-db-password"
 
 ./mvnw spring-boot:run
 ```
+## Docker
+
+Build the image from the repository root:
+```
+docker build -t devices-api:latest .
+```
+Run the container against your PostgreSQL database:
+```
+docker run --rm -p 8080:8080 \
+  -e DB_URL="jdbc:postgresql://<host>:5432/<db>?sslmode=require" \
+  -e DB_USERNAME="<username>" \
+  -e DB_PASSWORD="<password>" \
+  devices-api:latest
+```
 
 ## Endpoints
 - `POST /api/v1/devices` - Create a new device (201, 400)
