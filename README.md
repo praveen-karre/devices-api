@@ -39,11 +39,12 @@ export DB_PASSWORD="your-db-password"
 ```
 
 ## Endpoints
-- `POST /api/devices` - Create a new device (201, 400)
-- `GET /api/devices` - List devices (supports optional filtering) (200)
-- `GET /api/devices/{id}` - Fetch a device by ID (200, 404)
-- `PATCH /api/devices/{id}` - Update device fields or state (200, 400, 404, 409)
-- `DELETE /api/devices/{id}` - Delete a device (204, 404, 409)
+- `POST /api/v1/devices` - Create a new device (201, 400)
+- `GET /api/v1/devices` - List devices (supports optional filtering) (200)
+- `GET /api/v1/devices/{id}` - Fetch a device by ID (200, 404)
+- `PUT /api/v1/devices/{id}` - Fully update device fields or state (200, 400, 404, 409)
+- `PATCH /api/v1/devices/{id}` - Partially update device fields or state (200, 400, 404, 409)
+- `DELETE /api/v1/devices/{id}` - Delete a device (204, 404, 409)
 
 409 happens if you try to delete or edit identity fields while it's `IN_USE`.
 
